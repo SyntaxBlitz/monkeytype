@@ -875,9 +875,9 @@ function updateOther(
     ) {
       extra.push("raw");
     }
-    if (result.acc < 75 || result.acc > 100) {
-      extra.push("accuracy");
-    }
+    // if (result.acc < 75 || result.acc > 100) {
+    //   extra.push("accuracy");
+    // }
     if (extra.length > 0) {
       otherText += ` (${extra.join(",")})`;
     }
@@ -979,6 +979,7 @@ export async function update(
   dontSave: boolean
 ): Promise<void> {
   resultAnnotation = [];
+  console.log("tja", res);
   result = structuredClone(res);
   hideCrown();
   $("#resultWordsHistory .words").empty();

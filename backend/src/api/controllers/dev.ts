@@ -140,6 +140,7 @@ function createResult(
       burst: createArray(testDuration, () => random(80, 120)),
       err: createArray(testDuration, () => (Math.random() < 0.1 ? 1 : 0)),
     },
+    replayDataString: "{}",
     keySpacingStats: {
       average: 113.88,
       sd: 77.3,

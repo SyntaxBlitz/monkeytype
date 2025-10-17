@@ -730,10 +730,10 @@ export async function retrySavingResult(): Promise<void> {
   await saveResult(completedEvent, true);
 }
 
-function buildCompletedEvent(
+async function buildCompletedEvent(
   stats: TestStats.Stats,
   rawPerSecond: number[]
-): Omit<CompletedEvent, "hash" | "uid"> {
+): Promise<Omit<CompletedEvent, "hash" | "uid">> {
   //build completed event object
   let stfk = Numbers.roundTo2(
     TestInput.keypressTimings.spacing.first - TestStats.start
@@ -817,6 +817,43 @@ function buildCompletedEvent(
 
   const quoteLength = TestWords.currentQuote?.group ?? -1;
 
+  const replayDataJsonString = Replay.getReplayExport();
+  // Use Compression Streams API to gzip and base64 encode the replay data
+  let gzippedReplayData = "";
+  if (typeof CompressionStream !== "undefined") {
+    const encoder = new TextEncoder();
+    const inputUint8 = encoder.encode(replayDataJsonString);
+    const cs = new CompressionStream("gzip");
+    const writer = cs.writable.getWriter();
+    writer.write(inputUint8);
+    writer.close();
+    const reader = cs.readable.getReader();
+    const chunks: Uint8Array[] = [];
+    let done = false;
+    while (!done) {
+      // eslint-disable-next-line no-await-in-loop
+      const { value, done: readerDone } = await reader.read();
+      if (value) chunks.push(value);
+      done = readerDone;
+    }
+    const gzipped = (() => {
+      const totalLength = chunks.reduce((acc, arr) => acc + arr.length, 0);
+      const result = new Uint8Array(totalLength);
+      let offset = 0;
+      for (const arr of chunks) {
+        result.set(arr, offset);
+        offset += arr.length;
+      }
+      return result;
+    })();
+    gzippedReplayData = btoa(String.fromCharCode(...gzipped));
+  } else {
+    // fallback: store plain replay data
+    gzippedReplayData = btoa(
+      unescape(encodeURIComponent(replayDataJsonString))
+    );
+  }
+
   const completedEvent: Omit<CompletedEvent, "hash" | "uid"> = {
     wpm: stats.wpm,
     rawWpm: stats.wpmRaw,
@@ -856,6 +893,7 @@ function buildCompletedEvent(
     funbox: Config.funbox,
     bailedOut: TestState.bailedOut,
     chartData: chartData,
+    replayDataString: gzippedReplayData,
     customText: customText,
     testDuration: duration,
     afkDuration: afkDuration,
@@ -959,7 +997,7 @@ export async function finish(difficultyFailed = false): Promise<void> {
     );
   }
 
-  const ce = buildCompletedEvent(stats, rawPerSecond);
+  const ce = await buildCompletedEvent(stats, rawPerSecond);
 
   console.debug("Completed event object", ce);
 
@@ -1070,7 +1108,8 @@ export async function finish(difficultyFailed = false): Promise<void> {
     Notifications.add("Test invalid - raw", 0);
     TestStats.setInvalid();
     dontSave = true;
-  } else if (
+  }
+  /* else if (
     (!DB.getSnapshot()?.lbOptOut &&
       (completedEvent.acc < 75 || completedEvent.acc > 100)) ||
     (DB.getSnapshot()?.lbOptOut === true &&
@@ -1079,7 +1118,7 @@ export async function finish(difficultyFailed = false): Promise<void> {
     Notifications.add("Test invalid - accuracy", 0);
     TestStats.setInvalid();
     dontSave = true;
-  }
+  }*/
 
   // test is valid
 

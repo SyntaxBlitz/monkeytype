@@ -71,6 +71,7 @@ const ResultBaseSchema = z.object({
   consistency: PercentageSchema,
   keyConsistency: PercentageSchema,
   chartData: ChartDataSchema.or(z.literal("toolong")),
+  replayDataString: z.string(),
   uid: IdSchema,
 
   //required on POST but optional in the database and might be removed to save space

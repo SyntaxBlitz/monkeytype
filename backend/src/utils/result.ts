@@ -14,6 +14,7 @@ export type DBResult = WithObjectId<Result<Mode>> & {
   correctChars?: number;
   incorrectChars?: number;
   chartData: ChartData | OldChartData | "toolong";
+  replayDataString: string;
 };
 
 export function buildDbResult(
@@ -41,6 +42,7 @@ export function buildDbResult(
     consistency: ce.consistency,
     keyConsistency: ce.keyConsistency,
     chartData: ce.chartData,
+    replayDataString: ce.replayDataString,
     language: ce.language,
     lazyMode: ce.lazyMode,
     difficulty: ce.difficulty,
